@@ -12,7 +12,20 @@
           "package_name": "com.example.bowlingsystem"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1048822069916-aj85dlu028gh9odl4l8u1kk16li9oakl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.bowlingsystem",
+            "certificate_hash": "6f92d1d34aeef8daa08a6b182665e767a83f7dfe"
+          }
+        },
+        {
+          "client_id": "1048822069916-6kb127v7jdhj0t4cknlah9h9i9b0fk8m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyArjm-hoEfcS70DWmNREG59eyGSR1Mqukg"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1048822069916-6kb127v7jdhj0t4cknlah9h9i9b0fk8m.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1048822069916-e8p6uiqn858vht23vrckun3n8bok2irn.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.bowlingsystem"
+              }
+            }
+          ]
         }
       }
     }
