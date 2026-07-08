@@ -1,7 +1,13 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:sign_in_button/sign_in_button.dart';
 import '../../services/auth_service.dart';
 import '../../models/user_model.dart';
+import '../../widgets/google_sign_in_web_button.dart';
 
 class SignupScreen extends StatefulWidget {
   @override
@@ -14,10 +20,44 @@ class _SignupScreenState extends State<SignupScreen> {
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   String _errorMessage = '';
+  late final StreamSubscription<User?> _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    // If the user signs in via the Web Google button, this screen won't pop automatically
+    // because it was pushed to the navigator. We listen to auth changes and pop if signed in.
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user != null && mounted) {
+        Navigator.popUntil(context, (route) => route.isFirst);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSubscription.cancel();
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   void _signup() async {
-    if (_nameController.text.isEmpty || _emailController.text.isEmpty || _passwordController.text.isEmpty) {
-      setState(() { _errorMessage = 'Please fill all fields'; });
+    if (_nameController.text.trim().isEmpty) {
+      setState(() { _errorMessage = 'Please enter your full name.'; });
+      return;
+    }
+    if (_emailController.text.trim().isEmpty) {
+      setState(() { _errorMessage = 'Please enter your email address.'; });
+      return;
+    }
+    if (_passwordController.text.isEmpty) {
+      setState(() { _errorMessage = 'Please enter a password.'; });
+      return;
+    }
+    if (_passwordController.text.length < 6) {
+      setState(() { _errorMessage = 'Password must be at least 6 characters.'; });
       return;
     }
 
@@ -33,6 +73,44 @@ class _SignupScreenState extends State<SignupScreen> {
         _passwordController.text.trim(),
         _nameController.text.trim()
       );
+      
+      if (user != null) {
+        Navigator.pop(context); // Go back to login/main on success
+      }
+    } on FirebaseAuthException catch (e) {
+      setState(() {
+        if (e.code == 'email-already-in-use') {
+          _errorMessage = 'An account already exists with this email.';
+        } else if (e.code == 'weak-password') {
+          _errorMessage = 'The password provided is too weak.';
+        } else if (e.code == 'invalid-email') {
+          _errorMessage = 'Please enter a valid email address.';
+        } else {
+          _errorMessage = 'Sign up failed: ${e.message ?? e.code}';
+        }
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'An unexpected error occurred. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _signupWithGoogle() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = '';
+    });
+
+    try {
+      final authService = Provider.of<AuthService>(context, listen: false);
+      UserModel? user = await authService.signInWithGoogle();
       
       if (user != null) {
         Navigator.pop(context); // Go back to login/main on success
@@ -145,6 +223,21 @@ class _SignupScreenState extends State<SignupScreen> {
                               : Text('Sign Up', style: TextStyle(fontSize: 18)),
                         ),
                       ),
+                      SizedBox(height: 16),
+                      if (kIsWeb)
+                        buildWebSignInButton(isSignUp: true)
+                      else
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: SignInButton(
+                            Buttons.google,
+                            text: "Sign up with Google",
+                            onPressed: _isLoading ? () {} : _signupWithGoogle,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                          ),
+                        ),
                     ],
                   ),
                 ),

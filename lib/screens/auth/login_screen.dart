@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:sign_in_button/sign_in_button.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/auth_service.dart';
 import '../../models/user_model.dart';
+import '../../widgets/google_sign_in_web_button.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -16,6 +21,13 @@ class _LoginScreenState extends State<LoginScreen> {
   String _errorMessage = '';
 
   void _login() async {
+    if (_emailController.text.trim().isEmpty || _passwordController.text.isEmpty) {
+      setState(() {
+        _errorMessage = 'Please enter your email address and password.';
+      });
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _errorMessage = '';
@@ -34,6 +46,46 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
       // Routing is handled in main.dart based on AuthState
+    } on FirebaseAuthException catch (e) {
+      setState(() {
+        if (e.code == 'user-not-found') {
+          _errorMessage = 'No account found with this email address.';
+        } else if (e.code == 'wrong-password') {
+          _errorMessage = 'Incorrect password. Please try again.';
+        } else if (e.code == 'invalid-email') {
+          _errorMessage = 'Please enter a valid email address.';
+        } else if (e.code == 'invalid-credential') {
+          _errorMessage = 'Incorrect email or password.';
+        } else {
+          _errorMessage = 'Login failed: ${e.message ?? e.code}';
+        }
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'An unexpected error occurred. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _loginWithGoogle() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = '';
+    });
+
+    try {
+      final authService = Provider.of<AuthService>(context, listen: false);
+      UserModel? user = await authService.signInWithGoogle();
+      
+      if (user == null) {
+        // Canceled
+      }
     } catch (e) {
       setState(() {
         _errorMessage = e.toString();
@@ -127,6 +179,21 @@ class _LoginScreenState extends State<LoginScreen> {
                               : Text('Login', style: TextStyle(fontSize: 18)),
                         ),
                       ),
+                      SizedBox(height: 16),
+                      if (kIsWeb)
+                        buildWebSignInButton(isSignUp: false)
+                      else
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: SignInButton(
+                            Buttons.google,
+                            text: "Continue with Google",
+                            onPressed: _isLoading ? () {} : _loginWithGoogle,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                          ),
+                        ),
                       SizedBox(height: 24),
                       TextButton(
                         onPressed: () {
